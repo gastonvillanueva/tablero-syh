@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Auditoría SOL — Metalúrgica</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family:'Inter',sans-serif; background:#f0f2f5; color:#1a1a2e; }
+  .header { background:linear-gradient(135deg,#1a1a2e 0%,#16213e 100%); color:white; padding:28px 32px; display:flex; align-items:center; justify-content:space-between; }
+  .header h1 { font-size:1.6rem; font-weight:800; }
+  .header p { font-size:0.82rem; color:#94a3b8; margin-top:3px; }
+  .header-date { background:rgba(255,255,255,0.1); border:1px solid rgba(255,255,255,0.2); border-radius:8px; padding:8px 16px; font-size:0.82rem; color:#e2e8f0; text-align:center; }
+  .header-date strong { display:block; font-size:1.1rem; font-weight:700; }
+  .summary { display:grid; grid-template-columns:repeat(4,1fr); background:white; border-bottom:1px solid #e2e8f0; }
+  .summary-item { padding:20px 24px; text-align:center; border-right:1px solid #e2e8f0; }
+  .summary-item:last-child { border-right:none; }
+  .summary-num { font-size:2.2rem; font-weight:800; line-height:1; }
+  .summary-label { font-size:0.75rem; color:#64748b; margin-top:4px; font-weight:500; }
+  .auditor-bar { background:#fff7ed; border-bottom:1px solid #fed7aa; padding:12px 32px; font-size:0.85rem; color:#92400e; }
+  .filters { background:white; padding:14px 32px; border-bottom:1px solid #e2e8f0; display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .filters span { font-size:0.78rem; color:#64748b; font-weight:600; margin-right:4px; }
+  .filter-btn { background:#f8fafc; border:1.5px solid #e2e8f0; color:#475569; font-family:'Inter',sans-serif; font-size:0.78rem; font-weight:600; padding:6px 14px; border-radius:20px; cursor:pointer; transition:all 0.15s; }
+  .filter-btn:hover { border-color:#3b82f6; color:#3b82f6; background:#eff6ff; }
+  .filter-btn.active { background:#1a1a2e; border-color:#1a1a2e; color:white; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(360px,1fr)); gap:16px; padding:24px 32px 40px; }
+  .card { background:white; border-radius:12px; border:1.5px solid #e2e8f0; overflow:hidden; transition:box-shadow 0.2s,transform 0.2s; cursor:pointer; }
+  .card:hover { box-shadow:0 8px 24px rgba(0,0,0,0.1); transform:translateY(-2px); }
+  .card.hidden { display:none; }
+  .card-bar { height:5px; }
+  .bar-critico { background:#dc2626; } .bar-regular { background:#d97706; } .bar-bueno { background:#16a34a; }
+  .card-top { padding:18px 20px 14px; display:flex; justify-content:space-between; align-items:flex-start; gap:12px; }
+  .card-puesto { font-size:1.15rem; font-weight:800; color:#0f172a; }
+  .card-eval-num { font-size:0.72rem; color:#94a3b8; font-weight:500; margin-top:2px; }
+  .score-circle { width:56px; height:56px; border-radius:50%; display:flex; flex-direction:column; align-items:center; justify-content:center; flex-shrink:0; border:2.5px solid; }
+  .score-circle .num { font-size:1.5rem; font-weight:800; line-height:1; }
+  .score-circle .de5 { font-size:0.62rem; font-weight:500; opacity:0.7; }
+  .circle-critico { background:#fef2f2; border-color:#dc2626; color:#dc2626; }
+  .circle-regular { background:#fffbeb; border-color:#d97706; color:#d97706; }
+  .circle-bueno { background:#f0fdf4; border-color:#16a34a; color:#16a34a; }
+  .status-pill { display:inline-flex; align-items:center; gap:6px; padding:4px 12px; border-radius:20px; font-size:0.75rem; font-weight:700; margin:0 20px 14px; }
+  .pill-critico { background:#fef2f2; color:#dc2626; } .pill-regular { background:#fffbeb; color:#d97706; } .pill-bueno { background:#f0fdf4; color:#16a34a; }
+  .fotos-section { border-top:1px solid #f1f5f9; padding:14px 20px; }
+  .fotos-title { font-size:0.72rem; font-weight:700; color:#64748b; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:10px; }
+  .fotos-list { display:flex; flex-direction:column; gap:6px; }
+  .foto-item { display:flex; align-items:center; gap:10px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:8px 12px; text-decoration:none; transition:all 0.15s; }
+  .foto-item:hover { background:#eff6ff; border-color:#3b82f6; }
+  .foto-icon { width:32px; height:32px; border-radius:6px; display:flex; align-items:center; justify-content:center; font-size:1rem; flex-shrink:0; }
+  .icon-general { background:#dbeafe; } .icon-hallazgo { background:#fee2e2; }
+  .foto-info { flex:1; min-width:0; }
+  .foto-label { font-size:0.78rem; font-weight:600; color:#1e40af; }
+  .foto-sub { font-size:0.65rem; color:#94a3b8; }
+  .foto-arrow { color:#94a3b8; font-size:0.9rem; }
+  .mas-fotos { font-size:0.72rem; color:#3b82f6; margin-top:6px; font-weight:600; padding:0 2px; }
+  /* MODAL */
+  .modal-overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.5); z-index:1000; align-items:center; justify-content:center; padding:20px; backdrop-filter:blur(3px); }
+  .modal-overlay.open { display:flex; }
+  .modal { background:white; border-radius:16px; max-width:540px; width:100%; max-height:90vh; overflow-y:auto; box-shadow:0 25px 60px rgba(0,0,0,0.2); }
+  .modal-header { padding:20px 24px 16px; border-bottom:1px solid #f1f5f9; display:flex; justify-content:space-between; align-items:center; position:sticky; top:0; background:white; z-index:1; }
+  .modal-puesto { font-size:1.3rem; font-weight:800; color:#0f172a; }
+  .modal-close { background:#f1f5f9; border:none; width:32px; height:32px; border-radius:8px; cursor:pointer; font-size:1rem; color:#64748b; display:flex; align-items:center; justify-content:center; }
+  .modal-close:hover { background:#fee2e2; color:#dc2626; }
+  .modal-body { padding:20px 24px 24px; }
+  .modal-section { margin-bottom:20px; }
+  .modal-section-title { font-size:0.72rem; font-weight:700; color:#94a3b8; text-transform:uppercase; letter-spacing:0.8px; margin-bottom:10px; }
+  .info-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .info-box { background:#f8fafc; border-radius:8px; padding:10px 14px; border:1px solid #f1f5f9; }
+  .info-box-label { font-size:0.68rem; color:#94a3b8; font-weight:600; text-transform:uppercase; margin-bottom:3px; }
+  .info-box-val { font-size:0.9rem; font-weight:700; color:#1e293b; }
+  .eval-row { display:flex; align-items:center; gap:10px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:10px 14px; margin-bottom:6px; }
+  .eval-tag { font-size:0.7rem; font-weight:700; color:#64748b; width:72px; flex-shrink:0; }
+  .eval-score { font-size:1.3rem; font-weight:800; width:28px; text-align:center; flex-shrink:0; }
+  .eval-track { flex:1; height:8px; background:#e2e8f0; border-radius:4px; overflow:hidden; }
+  .eval-fill { height:100%; border-radius:4px; }
+  .fill-1,.fill-2{background:#dc2626;} .fill-3{background:#d97706;} .fill-4{background:#84cc16;} .fill-5{background:#16a34a;}
+  .eval-fecha { font-size:0.68rem; color:#94a3b8; width:80px; text-align:right; flex-shrink:0; }
+  .modal-foto-item { display:flex; align-items:center; gap:12px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:10px 14px; text-decoration:none; margin-bottom:6px; transition:all 0.15s; }
+  .modal-foto-item:hover { background:#eff6ff; border-color:#3b82f6; }
+  .modal-foto-icon { font-size:1.3rem; flex-shrink:0; }
+  .modal-foto-label { font-size:0.82rem; font-weight:600; color:#1e40af; }
+  .modal-foto-sub { font-size:0.65rem; color:#94a3b8; }
+  .modal-foto-arrow { margin-left:auto; color:#3b82f6; font-size:0.82rem; font-weight:600; white-space:nowrap; }
+  ::-webkit-scrollbar{width:5px;} ::-webkit-scrollbar-track{background:#f1f5f9;} ::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:3px;}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <h1>📋 Auditoría SOL — Metalúrgica</h1>
+    <p>Seguridad · Orden · Limpieza — Resultados por puesto</p>
+  </div>
+  <div class="header-date"><strong>27 / FEB / 2026</strong>Evaluación N° 1</div>
+</div>
+
+<div class="summary">
+  <div class="summary-item"><div class="summary-num" style="color:#1a1a2e" id="s-total">14</div><div class="summary-label">Puestos auditados</div></div>
+  <div class="summary-item"><div class="summary-num" style="color:#16a34a" id="s-ok">0</div><div class="summary-label">✅ Buen estado (4-5)</div></div>
+  <div class="summary-item"><div class="summary-num" style="color:#d97706" id="s-warn">0</div><div class="summary-label">⚠️ Regular (3)</div></div>
+  <div class="summary-item"><div class="summary-num" style="color:#dc2626" id="s-bad">0</div><div class="summary-label">🔴 Crítico (1-2)</div></div>
+</div>
+
+<div class="auditor-bar">👤 <strong>Auditor:</strong> Gastón Villanueva, Ariadna Watrin &nbsp;|&nbsp; 📅 27 de Febrero de 2026 &nbsp;|&nbsp; 🏭 Sector Metalúrgica</div>
+
+<div class="filters">
+  <span>FILTRAR:</span>
+  <button class="filter-btn active" onclick="doFilter('all',this)">Todos</button>
+  <button class="filter-btn" onclick="doFilter('critico',this)">🔴 Crítico</button>
+  <button class="filter-btn" onclick="doFilter('regular',this)">⚠️ Regular</button>
+  <button class="filter-btn" onclick="doFilter('bueno',this)">✅ Buen estado</button>
+  <button class="filter-btn" onclick="doFilter('soldador',this)">Soldadores</button>
+  <button class="filter-btn" onclick="doFilter('balancin',this)">Balancines</button>
+</div>
+
+<div class="grid" id="grid"></div>
+
+<div class="modal-overlay" id="modal" onclick="closeModal(event)">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-puesto" id="modal-title"></span>
+      <button class="modal-close" onclick="document.getElementById('modal').classList.remove('open')">✕</button>
+    </div>
+    <div class="modal-body" id="modal-body"></div>
+  </div>
+</div>
+
+<script>
+const registros = [
+  {id:1,puesto:'Balancin 1',puntaje:2,fecha:'27/02/2026',auditor:'Ariadna Watrin',fotoGeneral:'https://vulcanosite-my.sharepoint.com/personal/gaston_villanueva_vulcano-sa_com/Documents/Apps/Microsoft%20Forms/Auditoria%20metalurgica%20-%20programa%20SOL/Pregunta/17722000259597183748212877680609_Ariadna%20Watrin.jpg',fotosHallazgo:['https://vulcanosite-my.sharepoint.com/personal/gaston_villanueva_vulcano-sa_com/Documents/Apps/Microsoft%20Forms/Auditoria%20metalurgica%20-%20programa%20SOL/Pregunta%201/1772200039859519885418406628575_Ariadna%20Watrin.jpg','https://vulcanosite-my.sharepoint.com/personal/gaston_villanueva_vulcano-sa_com/Documents/Apps/Microsoft%20Forms/Auditoria%20metalurgica%20-%20programa%20SOL/Pregunta%201/17722000496047509566907757070978_Ariadna%20Watrin.jpg']},
+  {id:2,puesto:'Balancin 2',puntaje:2,fecha:'27/02/2026',auditor:'Ariadna Watrin',fotoGeneral:'https://vulcanosite-my.sharepoint.com/personal/gaston_villanueva_vulcano-sa_com/Documents/Apps/Microsoft%20Forms/Auditoria%20metalurgica%20-%20programa%20SOL/Pregunta/17722002847632335315693618122893_Ariadna%20Watrin.jpg',fotosHallazgo:['https://vulcanosite-my.sharepoint.com/personal/gaston_villanueva_vulcano-sa_com/Documents/Apps/Microsoft%20Forms/Auditoria%20metalurgica%20-%20programa%20SOL/Pregunta%201/17722002940298641570576159400138_Ariadna%20Watrin.jpg','https://vulcanosite-my.sharepoint.com/personal/gaston_villanueva_vulcano-sa_com/Documents/Apps/Microsoft%20Forms/Auditoria%20metalurgica%20-%20programa%20SOL/Pregunta%201/17722003059456533219241743428916_Ariadna%20Watrin.jpg']},
+  {id:3,puesto:'Balancin 3',puntaje:3,fecha:'27/02/2026',auditor:'Ariadna Watrin',fotoGeneral:'https://vulcanosite-my.sharepoint.com/personal/gaston_villanueva_vulcano-sa_com/Documents/Apps/Microsoft%20Forms/Auditoria%20metalurgica%20-%20programa%20SOL/Pregunta/17722004269746991761087918567347_Ariadna%20Watrin.jpg',fotosHallazgo:['https://vulcanosite-my.sharepoint.com/personal/gaston_villanueva_vulcano-sa_com/Documents/Apps/Microsoft%20Forms/Auditoria%20metalurgica%20-%20programa%20SOL/Pregunta%201/177220044031080510510573880682_Ariadna%20Watrin.jpg','https://vulcanosite-my.sharepoint.com/personal/gaston_villanueva_vulcano-sa_com/Documents/Apps/Microsoft%20Forms/Auditoria%20metalurgica%20-%20programa%20SOL/Pregunta%201/17722004500617302554080810393841_Ariadna%20Watrin.jpg']},
+  {id:4,puesto:'Limpiafondo 1',puntaje:2,fecha:'27/02/2026',auditor:'Ariadna Watrin',fotoGeneral:'https://vulcanosite-my.sharepoint.com/personal/gaston_villanueva_vulcano-sa_com/Documents/Apps/Microsoft%20Forms/Auditoria%20metalurgica%20-%20programa%20SOL/Pregunta/17722006321217979878265832845814_Ariadna%20Watrin.jpg',fotosHallazgo:['https://vulcanosite-my.sharepoint.com/personal/gaston_villanueva_vulcano-sa_com/Documents/Apps/Microsoft%20Forms/Auditoria%20metalurgica%20-%20programa%20SOL/Pregunta%201/17722006640282705857848339716798_Ariadna%20Watrin.jpg','https://vulcanosite-my.sharepoint.com/personal/gaston_villanueva_vulcano-sa_com/Documents/Apps/Microsoft%20Forms/Auditoria%20metalurgica%20-%20programa%20SOL/Pregunta%201/17722006759263031097393298013587_Ariadna%20Watrin.jpg','https://vulcanosite-my.sharepoint.com/personal/gaston_villanueva_vulcano-sa_com/Documents/Apps/Microsoft%20Forms/Auditoria%20metalurgica%20-%20programa%20SOL/Pregunta%201/17722006899003364424825269472943_Ariadna%20Watrin.jpg']},
+  {id:5,puesto:'Limpiafondo 2',puntaje:2,fecha:'27/02/2026',auditor:'Ariadna Watrin',fotoGeneral:'https://vulcanosite-my.sharepoint.com/personal/gaston_villanueva_vulcano-sa_com/Documents/Apps/Microsoft%20Forms/Auditoria%20metalurgica%20-%20programa%20SOL/Pregunta/17722007877663089325701699841603_Ariadna%20Watrin.jpg',fotosHallazgo:['https://vulcanosite-my.sharepoint.com/personal/gaston_villanueva_vulcano-sa_com/Documents/Apps/Microsoft%20Forms/Auditoria%20metalurgica%20-%20programa%20SOL/Pregunta%201/17722008005494391428174061507088_Ariadna%20Watrin.jpg','https://vulcanosite-my.sharepoint.com/personal/gaston_villanueva_vulcano-sa_com/Documents/Apps/Microsoft%20Forms/Auditoria%20metalurgica%20-%20programa%20SOL/Pregunta%201/17722008127644997903064639198150_Ariadna%20Watrin.jpg']},
+  {id:6,puesto:'Armado de Carros',puntaje:2,fecha:'27/02/2026',auditor:'Ariadna Watrin',fotoGeneral:'https://vulcanosite-my.sharepoint.com/personal/gaston_villanueva_vulcano-sa_com/Documents/Apps/Microsoft%20Forms/Auditoria%20metalurgica%20-%20programa%20SOL/Pregunta/17722009866445531403574761690478_Ariadna%20Watrin.jpg',fotosHallazgo:['https://vulcanosite-my.sharepoint.com/personal/gaston_villanueva_vulcano-sa_com/Documents/Apps/Microsoft%20Forms/Auditoria%20metalurgica%20-%20programa%20SOL/Pregunta%201/1772200996157146564496593649970_Ariadna%20Watrin.jpg','https://vulcanosite-my.sharepoint.com/personal/gaston_villanueva_vulcano-sa_com/Documents/Apps/Microsoft%20Forms/Auditoria%20metalurgica%20-%20programa%20SOL/Pregunta%201/17722010080778506487453052257869_Ariadna%20Watrin.jpg','https://vulcanosite-my.sharepoint.com/personal/gaston_villanueva_vulcano-sa_com/Documents/Apps/Microsoft%20Forms/Auditoria%20metalurgica%20-%20programa%20SOL/Pregunta%201/17722010185426642223035762062989_Ariadna%20Watrin.jpg']},
+  {id:7,puesto:'Pantógrafo Laser',puntaje:2,fecha:'27/02/2026',auditor:'Ariadna Watrin',fotoGeneral:'https://vulcanosite-my.sharepoint.com/personal/gaston_villanueva_vulcano-sa_com/Documents/Apps/Microsoft%20Forms/Auditoria%20metalurgica%20-%20programa%20SOL/Pregunta/17722011919994672690461778413400_Ariadna%20Watrin.jpg',fotosHallazgo:['https://vulcanosite-my.sharepoint.com/personal/gaston_villanueva_vulcano-sa_com/Documents/Apps/Microsoft%20Forms/Auditoria%20metalurgica%20-%20programa%20SOL/Pregunta%201/17722011729971203775400701662240_Ariadna%20Watrin.jpg','https://vulcanosite-my.sharepoint.com/personal/gaston_villanueva_vulcano-sa_com/Documents/Apps/Microsoft%20Forms/Auditoria%20metalurgica%20-%20programa%20SOL/Pregunta%201/17722011817535218596565620344990_Ariadna%20Watrin.jpg','https://vulcanosite-my.sharepoint.com/personal/gaston_villanueva_vulcano-sa_com/Documents/Apps/Microsoft%20Forms/Auditoria%20metalurgica%20-%20programa%20SOL/Pregunta%201/17722012091977503981038373389382_Ariadna%20Watrin.jpg']},
+  {id:8,puesto:'Prueba de Cascadas',puntaje:3,fecha:'27/02/2026',auditor:'Ariadna Watrin',fotoGeneral:'https://vulcanosite-my.sharepoint.com/personal/gaston_villanueva_vulcano-sa_com/Documents/Apps/Microsoft%20Forms/Auditoria%20metalurgica%20-%20programa%20SOL/Pregunta/17722013646698728710781036422966_Ariadna%20Watrin.jpg',fotosHallazgo:['https://vulcanosite-my.sharepoint.com/personal/gaston_villanueva_vulcano-sa_com/Documents/Apps/Microsoft%20Forms/Auditoria%20metalurgica%20-%20programa%20SOL/Pregunta%201/17722013784358660062733735754290_Ariadna%20Watrin.jpg','https://vulcanosite-my.sharepoint.com/personal/gaston_villanueva_vulcano-sa_com/Documents/Apps/Microsoft%20Forms/Auditoria%20metalurgica%20-%20programa%20SOL/Pregunta%201/17722013966755081184577283314102_Ariadna%20Watrin.jpg','https://vulcanosite-my.sharepoint.com/personal/gaston_villanueva_vulcano-sa_com/Documents/Apps/Microsoft%20Forms/Auditoria%20metalurgica%20-%20programa%20SOL/Pregunta%201/17722014045867154918877314005027_Ariadna%20Watrin.jpg']},
+  {id:9,puesto:'Soldador 6',puntaje:1,fecha:'27/02/2026',auditor:'Ariadna Watrin',fotoGeneral:'https://vulcanosite-my.sharepoint.com/personal/gaston_villanueva_vulcano-sa_com/Documents/Apps/Microsoft%20Forms/Auditoria%20metalurgica%20-%20programa%20SOL/Pregunta/17722015797467496257554203787233_Ariadna%20Watrin.jpg',fotosHallazgo:['https://vulcanosite-my.sharepoint.com/personal/gaston_villanueva_vulcano-sa_com/Documents/Apps/Microsoft%20Forms/Auditoria%20metalurgica%20-%20programa%20SOL/Pregunta%201/17722016003454286751217311117247_Ariadna%20Watrin.jpg','https://vulcanosite-my.sharepoint.com/personal/gaston_villanueva_vulcano-sa_com/Documents/Apps/Microsoft%20Forms/Auditoria%20metalurgica%20-%20programa%20SOL/Pregunta%201/17722016120216303294537937374860_Ariadna%20Watrin.jpg','https://vulcanosite-my.sharepoint.com/personal/gaston_villanueva_vulcano-sa_com/Documents/Apps/Microsoft%20Forms/Auditoria%20metalurgica%20-%20programa%20SOL/Pregunta%201/17722016217029072499249731580924_Ariadna%20Watrin.jpg','https://vulcanosite-my.sharepoint.com/personal/gaston_villanueva_vulcano-sa_com/Documents/Apps/Microsoft%20Forms/Auditoria%20metalurgica%20-%20programa%20SOL/Pregunta%201/17722016299071101248989746781303_Ariadna%20Watrin.jpg','https://vulcanosite-my.sharepoint.com/personal/gaston_villanueva_vulcano-sa_com/Documents/Apps/Microsoft%20Forms/Auditoria%20metalurgica%20-%20programa%20SOL/Pregunta%201/17722016434821290357847103242750_Ariadna%20Watrin.jpg','https://vulcanosite-my.sharepoint.com/personal/gaston_villanueva_vulcano-sa_com/Documents/Apps/Microsoft%20Forms/Auditoria%20metalurgica%20-%20programa%20SOL/Pregunta%201/17722016587431681988449527125494_Ariadna%20Watrin.jpg']},
+  {id:10,puesto:'Soldador 5',puntaje:1,fecha:'27/02/2026',auditor:'Ariadna Watrin',fotoGeneral:'https://vulcanosite-my.sharepoint.com/personal/gaston_villanueva_vulcano-sa_com/Documents/Apps/Microsoft%20Forms/Auditoria%20metalurgica%20-%20programa%20SOL/Pregunta/17722017493976108000570942636732_Ariadna%20Watrin.jpg',fotosHallazgo:['https://vulcanosite-my.sharepoint.com/personal/gaston_villanueva_vulcano-sa_com/Documents/Apps/Microsoft%20Forms/Auditoria%20metalurgica%20-%20programa%20SOL/Pregunta%201/17722017662658141144118664921562_Ariadna%20Watrin.jpg','https://vulcanosite-my.sharepoint.com/personal/gaston_villanueva_vulcano-sa_com/Documents/Apps/Microsoft%20Forms/Auditoria%20metalurgica%20-%20programa%20SOL/Pregunta%201/17722017733991008052869872860522_Ariadna%20Watrin.jpg','https://vulcanosite-my.sharepoint.com/personal/gaston_villanueva_vulcano-sa_com/Documents/Apps/Microsoft%20Forms/Auditoria%20metalurgica%20-%20programa%20SOL/Pregunta%201/17722017850498714827185606909649_Ariadna%20Watrin.jpg','https://vulcanosite-my.sharepoint.com/personal/gaston_villanueva_vulcano-sa_com/Documents/Apps/Microsoft%20Forms/Auditoria%20metalurgica%20-%20programa%20SOL/Pregunta%201/17722017982401431744985499221418_Ariadna%20Watrin.jpg','https://vulcanosite-my.sharepoint.com/personal/gaston_villanueva_vulcano-sa_com/Documents/Apps/Microsoft%20Forms/Auditoria%20metalurgica%20-%20programa%20SOL/Pregunta%201/1772201806643177069132791560350_Ariadna%20Watrin.jpg','https://vulcanosite-my.sharepoint.com/personal/gaston_villanueva_vulcano-sa_com/Documents/Apps/Microsoft%20Forms/Auditoria%20metalurgica%20-%20programa%20SOL/Pregunta%201/17722018223743010444385756369511_Ariadna%20Watrin.jpg']},
+  {id:11,puesto:'Soldador 4',puntaje:1,fecha:'27/02/2026',auditor:'Ariadna Watrin',fotoGeneral:'https://vulcanosite-my.sharepoint.com/personal/gaston_villanueva_vulcano-sa_com/Documents/Apps/Microsoft%20Forms/Auditoria%20metalurgica%20-%20programa%20SOL/Pregunta/17722019160955923880203155255484_Ariadna%20Watrin.jpg',fotosHallazgo:['https://vulcanosite-my.sharepoint.com/personal/gaston_villanueva_vulcano-sa_com/Documents/Apps/Microsoft%20Forms/Auditoria%20metalurgica%20-%20programa%20SOL/Pregunta%201/17722019306041672888909901282299_Ariadna%20Watrin.jpg','https://vulcanosite-my.sharepoint.com/personal/gaston_villanueva_vulcano-sa_com/Documents/Apps/Microsoft%20Forms/Auditoria%20metalurgica%20-%20programa%20SOL/Pregunta%201/17722019442546135216463255103906_Ariadna%20Watrin.jpg','https://vulcanosite-my.sharepoint.com/personal/gaston_villanueva_vulcano-sa_com/Documents/Apps/Microsoft%20Forms/Auditoria%20metalurgica%20-%20programa%20SOL/Pregunta%201/17722019583856537934389943503622_Ariadna%20Watrin.jpg','https://vulcanosite-my.sharepoint.com/personal/gaston_villanueva_vulcano-sa_com/Documents/Apps/Microsoft%20Forms/Auditoria%20metalurgica%20-%20programa%20SOL/Pregunta%201/17722019768647065338071950415010_Ariadna%20Watrin.jpg','https://vulcanosite-my.sharepoint.com/personal/gaston_villanueva_vulcano-sa_com/Documents/Apps/Microsoft%20Forms/Auditoria%20metalurgica%20-%20programa%20SOL/Pregunta%201/17722019852712744295316569063975_Ariadna%20Watrin.jpg','https://vulcanosite-my.sharepoint.com/personal/gaston_villanueva_vulcano-sa_com/Documents/Apps/Microsoft%20Forms/Auditoria%20metalurgica%20-%20programa%20SOL/Pregunta%201/17722019942067198279703257869940_Ariadna%20Watrin.jpg']},
+  {id:12,puesto:'Soldador 3',puntaje:1,fecha:'27/02/2026',auditor:'Ariadna Watrin',fotoGeneral:'https://vulcanosite-my.sharepoint.com/personal/gaston_villanueva_vulcano-sa_com/Documents/Apps/Microsoft%20Forms/Auditoria%20metalurgica%20-%20programa%20SOL/Pregunta/17722022286785753042004898797042_Ariadna%20Watrin.jpg',fotosHallazgo:['https://vulcanosite-my.sharepoint.com/personal/gaston_villanueva_vulcano-sa_com/Documents/Apps/Microsoft%20Forms/Auditoria%20metalurgica%20-%20programa%20SOL/Pregunta%201/17722021870876253980639870241314_Ariadna%20Watrin.jpg','https://vulcanosite-my.sharepoint.com/personal/gaston_villanueva_vulcano-sa_com/Documents/Apps/Microsoft%20Forms/Auditoria%20metalurgica%20-%20programa%20SOL/Pregunta%201/1772202199972171832948276436778_Ariadna%20Watrin.jpg','https://vulcanosite-my.sharepoint.com/personal/gaston_villanueva_vulcano-sa_com/Documents/Apps/Microsoft%20Forms/Auditoria%20metalurgica%20-%20programa%20SOL/Pregunta%201/17722022148892037335502789645836_Ariadna%20Watrin.jpg']},
+  {id:13,puesto:'Soldador 2',puntaje:1,fecha:'27/02/2026',auditor:'Ariadna Watrin',fotoGeneral:'https://vulcanosite-my.sharepoint.com/personal/gaston_villanueva_vulcano-sa_com/Documents/Apps/Microsoft%20Forms/Auditoria%20metalurgica%20-%20programa%20SOL/Pregunta/1772202287519851382189269075580_Ariadna%20Watrin.jpg',fotosHallazgo:['https://vulcanosite-my.sharepoint.com/personal/gaston_villanueva_vulcano-sa_com/Documents/Apps/Microsoft%20Forms/Auditoria%20metalurgica%20-%20programa%20SOL/Pregunta%201/17722022956554020862710950964213_Ariadna%20Watrin.jpg','https://vulcanosite-my.sharepoint.com/personal/gaston_villanueva_vulcano-sa_com/Documents/Apps/Microsoft%20Forms/Auditoria%20metalurgica%20-%20programa%20SOL/Pregunta%201/17722023047655002756017956100332_Ariadna%20Watrin.jpg','https://vulcanosite-my.sharepoint.com/personal/gaston_villanueva_vulcano-sa_com/Documents/Apps/Microsoft%20Forms/Auditoria%20metalurgica%20-%20programa%20SOL/Pregunta%201/17722023140072426856682864782060_Ariadna%20Watrin.jpg','https://vulcanosite-my.sharepoint.com/personal/gaston_villanueva_vulcano-sa_com/Documents/Apps/Microsoft%20Forms/Auditoria%20metalurgica%20-%20programa%20SOL/Pregunta%201/17722023210458756450856720172333_Ariadna%20Watrin.jpg','https://vulcanosite-my.sharepoint.com/personal/gaston_villanueva_vulcano-sa_com/Documents/Apps/Microsoft%20Forms/Auditoria%20metalurgica%20-%20programa%20SOL/Pregunta%201/17722023342186808653603146625538_Ariadna%20Watrin.jpg']},
+  {id:14,puesto:'Soldador 1',puntaje:1,fecha:'27/02/2026',auditor:'Ariadna Watrin',fotoGeneral:'https://vulcanosite-my.sharepoint.com/personal/gaston_villanueva_vulcano-sa_com/Documents/Apps/Microsoft%20Forms/Auditoria%20metalurgica%20-%20programa%20SOL/Pregunta/1772202684980795941969461258740_Ariadna%20Watrin.jpg',fotosHallazgo:['https://vulcanosite-my.sharepoint.com/personal/gaston_villanueva_vulcano-sa_com/Documents/Apps/Microsoft%20Forms/Auditoria%20metalurgica%20-%20programa%20SOL/Pregunta%201/17722026279964153185902562835393_Ariadna%20Watrin.jpg','https://vulcanosite-my.sharepoint.com/personal/gaston_villanueva_vulcano-sa_com/Documents/Apps/Microsoft%20Forms/Auditoria%20metalurgica%20-%20programa%20SOL/Pregunta%201/17722026363722190393728581684763_Ariadna%20Watrin.jpg','https://vulcanosite-my.sharepoint.com/personal/gaston_villanueva_vulcano-sa_com/Documents/Apps/Microsoft%20Forms/Auditoria%20metalurgica%20-%20programa%20SOL/Pregunta%201/17722026463006448226148522559911_Ariadna%20Watrin.jpg','https://vulcanosite-my.sharepoint.com/personal/gaston_villanueva_vulcano-sa_com/Documents/Apps/Microsoft%20Forms/Auditoria%20metalurgica%20-%20programa%20SOL/Pregunta%201/177220265485263690148878495968_Ariadna%20Watrin.jpg','https://vulcanosite-my.sharepoint.com/personal/gaston_villanueva_vulcano-sa_com/Documents/Apps/Microsoft%20Forms/Auditoria%20metalurgica%20-%20programa%20SOL/Pregunta%201/17722026658272398837911227667398_Ariadna%20Watrin.jpg','https://vulcanosite-my.sharepoint.com/personal/gaston_villanueva_vulcano-sa_com/Documents/Apps/Microsoft%20Forms/Auditoria%20metalurgica%20-%20programa%20SOL/Pregunta%201/17722026746507338153968952187812_Ariadna%20Watrin.jpg']},
+];
+
+const evalCount={};
+registros.forEach(r=>{if(!evalCount[r.puesto])evalCount[r.puesto]=0;evalCount[r.puesto]++;r.evalNum=evalCount[r.puesto];});
+
+function getCls(p){return p>=4?'bueno':p===3?'regular':'critico';}
+function getLabel(p){return p>=4?'✅ Buen Estado':p===3?'⚠️ Estado Regular':'🔴 Estado Crítico';}
+function getColor(p){return p>=4?'#16a34a':p===3?'#d97706':'#dc2626';}
+
+function renderGrid(){
+  const grid=document.getElementById('grid');
+  let ok=0,warn=0,bad=0;
+  grid.innerHTML='';
+  registros.forEach(r=>{
+    const cls=getCls(r.puntaje);
+    if(cls==='bueno')ok++;else if(cls==='regular')warn++;else bad++;
+    const totalFotos=1+r.fotosHallazgo.length;
+    const preview=[{url:r.fotoGeneral,label:'📷 Foto General del Puesto',tipo:'general'},...r.fotosHallazgo.map((f,i)=>({url:f,label:`📌 Hallazgo ${i+1}`,tipo:'hallazgo'}))].slice(0,3);
+    const card=document.createElement('div');
+    card.className='card';
+    card.dataset.tipo=cls;
+    card.dataset.nombre=r.puesto.toLowerCase();
+    card.innerHTML=`
+      <div class="card-bar bar-${cls}"></div>
+      <div class="card-top">
+        <div>
+          <div class="card-puesto">${r.puesto}</div>
+          <div class="card-eval-num">Evaluación N° ${r.evalNum} · ${r.fecha}</div>
+        </div>
+        <div class="score-circle circle-${cls}"><span class="num">${r.puntaje}</span><span class="de5">/5</span></div>
+      </div>
+      <div><span class="status-pill pill-${cls}">${getLabel(r.puntaje)}</span></div>
+      <div class="fotos-section">
+        <div class="fotos-title">📁 Fotos del puesto (${totalFotos})</div>
+        <div class="fotos-list">
+          ${preview.map(f=>`<a href="${f.url}" target="_blank" class="foto-item" onclick="event.stopPropagation()"><div class="foto-icon icon-${f.tipo}">${f.tipo==='general'?'🏭':'⚠️'}</div><div class="foto-info"><div class="foto-label">${f.label}</div><div class="foto-sub">Abrir en SharePoint →</div></div><span class="foto-arrow">↗</span></a>`).join('')}
+          ${totalFotos>3?`<div class="mas-fotos">+ ${totalFotos-3} fotos más — hacer clic en la tarjeta para ver todas</div>`:''}
+        </div>
+      </div>`;
+    card.addEventListener('click',()=>openModal(r));
+    grid.appendChild(card);
+  });
+  document.getElementById('s-ok').textContent=ok;
+  document.getElementById('s-warn').textContent=warn;
+  document.getElementById('s-bad').textContent=bad;
+}
+
+function doFilter(tipo,btn){
+  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.card').forEach(c=>{
+    let show=true;
+    if(tipo==='critico')show=c.dataset.tipo==='critico';
+    else if(tipo==='regular')show=c.dataset.tipo==='regular';
+    else if(tipo==='bueno')show=c.dataset.tipo==='bueno';
+    else if(tipo==='soldador')show=c.dataset.nombre.includes('soldador');
+    else if(tipo==='balancin')show=c.dataset.nombre.includes('balancin');
+    c.classList.toggle('hidden',!show);
+  });
+}
+
+function openModal(r){
+  const cls=getCls(r.puntaje);
+  document.getElementById('modal-title').textContent=r.puesto;
+  const todasFotos=[{url:r.fotoGeneral,label:'Foto General del Puesto',tipo:'general'},...r.fotosHallazgo.map((f,i)=>({url:f,label:`Hallazgo / Desvío N° ${i+1}`,tipo:'hallazgo'}))];
+  document.getElementById('modal-body').innerHTML=`
+    <div class="modal-section">
+      <div class="modal-section-title">Información de la evaluación</div>
+      <div class="info-grid">
+        <div class="info-box"><div class="info-box-label">Evaluación N°</div><div class="info-box-val">${r.evalNum}</div></div>
+        <div class="info-box"><div class="info-box-label">Fecha</div><div class="info-box-val">${r.fecha}</div></div>
+        <div class="info-box"><div class="info-box-label">Auditora</div><div class="info-box-val">${r.auditor}</div></div>
+        <div class="info-box"><div class="info-box-label">Calificación</div><div class="info-box-val" style="color:${getColor(r.puntaje)}">${r.puntaje}/5 — ${getLabel(r.puntaje)}</div></div>
+      </div>
+    </div>
+    <div class="modal-section">
+      <div class="modal-section-title">Historial de evaluaciones</div>
+      <div class="eval-row">
+        <span class="eval-tag">EVAL. N°${r.evalNum}</span>
+        <span class="eval-score" style="color:${getColor(r.puntaje)}">${r.puntaje}</span>
+        <div class="eval-track"><div class="eval-fill fill-${r.puntaje}" style="width:${r.puntaje*20}%"></div></div>
+        <span class="eval-fecha">${r.fecha}</span>
+      </div>
+      <div style="font-size:0.72rem;color:#94a3b8;margin-top:8px;">Las próximas evaluaciones aparecerán aquí al subir el nuevo Excel.</div>
+    </div>
+    <div class="modal-section">
+      <div class="modal-section-title">Registro fotográfico completo — ${todasFotos.length} fotos</div>
+      ${todasFotos.map(f=>`<a href="${f.url}" target="_blank" class="modal-foto-item"><span class="modal-foto-icon">${f.tipo==='general'?'🏭':'⚠️'}</span><div><div class="modal-foto-label">${f.label}</div><div class="modal-foto-sub">Clic para abrir en SharePoint</div></div><span class="modal-foto-arrow">↗ Abrir foto</span></a>`).join('')}
+    </div>`;
+  document.getElementById('modal').classList.add('open');
+}
+
+function closeModal(e){if(e.target.id==='modal')document.getElementById('modal').classList.remove('open');}
+renderGrid();
+</script>
+</body>
+</html>
